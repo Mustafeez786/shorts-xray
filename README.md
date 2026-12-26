@@ -58,4 +58,6 @@ It also plans a Short from an idea, reads your numbers after posting, and with `
 
 Good first jobs are in [CONTRIBUTING.md](CONTRIBUTING.md). Instagram Reels has its own: [reels-xray](https://github.com/Mustafeez786/reels-xray).
 
+For Telegram channels: [telegram-headcount](https://github.com/Mustafeez786/telegram-headcount).
+
 Made by Mustafeez Alam with Claude. MIT.
