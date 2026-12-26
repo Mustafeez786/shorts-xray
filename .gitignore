@@ -1,0 +1,6 @@
+__pycache__/
+*.mp4
+*.mov
+*.xray.png
+*.frames.png
+!docs/*.png

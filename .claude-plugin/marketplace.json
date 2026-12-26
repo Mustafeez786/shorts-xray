@@ -1,0 +1,13 @@
+{
+ "name": "shorts-xray",
+ "owner": {
+  "name": "Mustafeez Alam"
+ },
+ "plugins": [
+  {
+   "name": "shorts-xray",
+   "source": "./",
+   "description": "An x-ray for your Short before you post it: opens the video, finds dead spots and covered text, names one fix. No key, no upload."
+  }
+ ]
+}
