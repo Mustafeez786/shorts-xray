@@ -43,12 +43,14 @@ class Xray(unittest.TestCase):
         d, t = self.look(self.make("good.mp4", BUSY, 5))
         self.assertNotIn("FIX", t)
         self.assertEqual(d["dead_spots"], [])
+        self.assertEqual(d["diagnosis"], "HEALTHY PULSE")
         self.assertLess(d["sound_starts"], 0.3)
 
     def test_nothing_moves(self):
         d, t = self.look(self.make("still.mp4", STILL, 4))
         self.assertIsNone(d["first_move"])
         self.assertIn("FIX Nothing moves in the whole video", t)
+        self.assertEqual(d["diagnosis"], "FLATLINE")
 
     def test_dead_spot_is_found_where_it_is(self):
         a, b, c = self.make("a.mp4", BUSY, 3), self.make("b.mp4", STILL, 3), self.make("c.mp4", BUSY, 3)
@@ -59,6 +61,7 @@ class Xray(unittest.TestCase):
         self.assertAlmostEqual(d["dead_spots"][0][0], 3, delta=0.4)
         self.assertAlmostEqual(d["dead_spots"][0][1], 6, delta=0.4)
         self.assertEqual(len(d["cuts"]), 2)
+        self.assertEqual(d["diagnosis"], "SKIPS A BEAT")
 
     def test_slow_start(self):
         a, b = self.make("s1.mp4", STILL, 2), self.make("s2.mp4", BUSY, 4)
@@ -67,17 +70,21 @@ class Xray(unittest.TestCase):
         d, t = self.look(out)
         self.assertAlmostEqual(d["first_move"], 2, delta=0.3)
         self.assertIn("FIX Nothing moves until", t)
+        self.assertEqual(d["diagnosis"], "OVERSLEPT")
 
     def test_empty_opening(self):
         a, b = self.make("e1.mp4", "color=c=black:s=1080x1920:r=30", 1), self.make("e2.mp4", BUSY, 4)
         out = self.dir / "empty.mp4"
         ff("-i", a, "-i", b, "-filter_complex", "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1", "-preset", "ultrafast", out)
-        self.assertIn("FIX It opens on an empty picture", self.look(out)[1])
+        d, t = self.look(out)
+        self.assertIn("FIX It opens on an empty picture", t)
+        self.assertEqual(d["diagnosis"], "BLACKOUT")
 
     def test_black_bars(self):
         d, t = self.look(self.make("bars.mp4", "testsrc2=s=1080x608:r=30", 4, filters="pad=1080:1920:0:656:black"))
         self.assertGreater(d["bars_top_bottom"], 0.5)
         self.assertIn("Black bars", t)
+        self.assertEqual(d["diagnosis"], "BROKEN BONE")
 
     def test_landscape(self):
         self.assertIn("not 9:16", self.look(self.make("wide.mp4", "testsrc2=s=1280x720:r=30", 4))[1])
@@ -94,7 +101,17 @@ class Xray(unittest.TestCase):
         self.assertIn("No sound", self.look(self.make("mute.mp4", BUSY, 4, tone=False))[1])
         late = self.dir / "late.mp4"
         ff("-f", "lavfi", "-t", 5, "-i", BUSY, "-f", "lavfi", "-t", 3, "-i", "sine=f=440", "-af", "adelay=2000:all=1", "-pix_fmt", "yuv420p", "-preset", "ultrafast", late)
-        self.assertIn("Silent until 2.0 s", self.look(late)[1])
+        d, t = self.look(late)
+        self.assertIn("Silent until 2.0 s", t)
+        self.assertEqual(d["diagnosis"], "SILENT TYPE")
+
+    def test_late_bloomer_and_words_to_post(self):
+        a, b = self.make("l1.mp4", BUSY, 4), self.make("l2.mp4", "color=c=gray:s=90x160:r=30,noise=alls=100:allf=t,scale=1080:1920", 5)
+        out = self.dir / "bloom.mp4"
+        ff("-i", a, "-i", b, "-filter_complex", "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1", "-preset", "ultrafast", out)
+        r = subprocess.run([sys.executable, str(XRAY), str(out)], capture_output=True, text=True)
+        self.assertIn("X-RAY SAYS: LATE BLOOMER", r.stdout)
+        self.assertIn("What does yours say?", r.stdout)
 
     def test_very_short_and_long(self):
         self.look(self.make("tiny.mp4", BUSY, 0.6))
