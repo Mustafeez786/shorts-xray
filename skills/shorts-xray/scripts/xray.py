@@ -186,6 +186,29 @@ def findings(m):
     return sorted(out, key=lambda x: (order[x[0]], x[1] or 0))
 
 
+def diagnosis(m):
+    """(name, one line, healthy). The one thing people remember and show. Only from what was measured."""
+    if m["first_move"] is None:
+        return "FLATLINE", "Nothing moves in the whole video.", False
+    if m["blank_open"]:
+        return "BLACKOUT", "It opens on an empty picture.", False
+    if m["first_move"] >= 0.8:
+        return "OVERSLEPT", "Nothing moves until %.1f s." % m["first_move"], False
+    dead = sum(b - a for a, b in m["dead_spots"])
+    if dead:
+        return "SKIPS A BEAT", "%.1f s where the picture stands still." % dead, False
+    if m["opening_vs_rest"] is not None and m["opening_vs_rest"] < 0.5:
+        return "LATE BLOOMER", "The first 3 seconds move only %d%% as much as the rest." % round(100 * m["opening_vs_rest"]), False
+    broken = next((text for kind, _, text in findings(m) if kind == "FIX"), None)
+    if broken:
+        return "BROKEN BONE", broken, False
+    if m["sound_starts"] is None:
+        return "SILENT TYPE", "No sound at all.", False
+    if m["sound_starts"] > 0.5:
+        return "SILENT TYPE", "No sound until %.1f s." % m["sound_starts"], False
+    return "HEALTHY PULSE", "Nothing broken found.", True
+
+
 def font(size):
     return ImageFont.load_default(size)
 
@@ -213,13 +236,24 @@ def bones(rgb, w, h):
     return Image.fromarray((lo + a[..., None] * (hi - lo)).astype(np.uint8))
 
 
+def header(d, m, W, X):
+    name, _, healthy = diagnosis(m)
+    d.text((X, 46), "X-RAY SAYS", font=font(28), fill=DIM)
+    d.text((X, 84), name, font=font(80), fill=LINE if healthy else RED)
+    d.text((W - X, 46), PLACE, font=font(28), fill=DIM, anchor="ra")
+    d.text((W - X, 84), "%.1f seconds" % m["seconds"], font=font(28), fill=DIM, anchor="ra")
+
+
+def footer(d, W, X):
+    d.text((X, 1262), "What does yours say?", font=font(24), fill=INK)
+    d.text((W - X, 1262), REPO, font=font(24), fill=LINE, anchor="ra")
+
+
 def card(path, m, move, out):
     W, H, X = 1080, 1350, 64
     im = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(im)
-    d.text((X, 52), "X-RAY", font=font(92), fill=INK)
-    d.text((W - X, 74), "YouTube Shorts", font=font(30), fill=DIM, anchor="ra")
-    d.text((W - X, 114), "%.1f seconds" % m["seconds"], font=font(30), fill=DIM, anchor="ra")
+    header(d, m, W, X)
     small = frames(path, max(0.1, 6 / max(m["seconds"], 0.5)), 270, 480, "rgb24")
     pick = [small[min(len(small) - 1, int(round(i * (len(small) - 1) / 5)))] for i in range(6)]
     fw, fh, gap = 150, 267, 10
@@ -274,8 +308,7 @@ def card(path, m, move, out):
             y += 36
         room -= len(rows)
     d.line((left, 1238, right, 1238), fill=GRID, width=2)
-    d.text((left, 1262), "No prediction. Just what is in the video.", font=font(24), fill=DIM)
-    d.text((right, 1262), REPO, font=font(24), fill=LINE, anchor="ra")
+    footer(d, W, X)
     im.save(out)
 
 
@@ -347,13 +380,14 @@ def main():
     card(a.video, m, move, pics[0])
     sheet(a.video, m, pics[1])
     f = findings(m)
+    name, why, _ = diagnosis(m)
     if a.json:
-        print(json.dumps({**m, "findings": [{"level": k, "at": t, "text": x} for k, t, x in f], "pictures": pics}, indent=1))
+        print(json.dumps({**m, "diagnosis": name, "findings": [{"level": k, "at": t, "text": x} for k, t, x in f], "pictures": pics}, indent=1))
         return
-    print("%s  %.1f s  %dx%d\n" % (m["file"], m["seconds"], m["width"], m["height"]))
+    print("%s  %.1f s  %dx%d\n\n  X-RAY SAYS: %s\n" % (m["file"], m["seconds"], m["width"], m["height"], name))
     for k, t, x in f:
         print("  %-5s %s" % (k, x))
-    print("\n  picture to share: %s\n  opening to judge: %s\n\nThis measures the file. It cannot know if the idea is good, and it does not predict views." % tuple(pics))
+    print("\n  picture to share: %s\n  opening to judge: %s\n  words to post with it: X-ray of my Short: %s. %s What does yours say? %s\n\nThis measures the file. It cannot know if the idea is good, and it does not predict views." % (*pics, name, why, REPO))
 
 
 if __name__ == "__main__":

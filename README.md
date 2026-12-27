@@ -10,6 +10,21 @@ That is one of our own Shorts. It moves only 41% as much in the first 3 seconds 
 
 <img src="docs/example.frames.png" width="760" alt="The opening at 0, 0.5, 1, 2 and 3 seconds and the last frame. The parts the app may cover are red, and the title is in the red">
 
+## What does yours say?
+
+| X-ray says | because |
+|---|---|
+| **FLATLINE** | nothing moves in the whole video |
+| **BLACKOUT** | it opens on an empty picture |
+| **OVERSLEPT** | nothing moves at the start |
+| **SKIPS A BEAT** | the picture stands still in the middle |
+| **LATE BLOOMER** | the start moves less than half as much as the rest. Ours! |
+| **BROKEN BONE** | wrong shape, black bars, too long or too small |
+| **SILENT TYPE** | no sound, or it comes late |
+| **HEALTHY PULSE** | nothing broken found |
+
+**[Show us yours](https://github.com/Mustafeez786/shorts-xray/issues/1)**, flops are welcome. It names what is in the file, not how many views it will get.
+
 ## Get it
 
 Paste this into Claude Code, Codex or Cursor:
