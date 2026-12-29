@@ -12,6 +12,7 @@ Runs on your computer. Sends nothing. It does not predict views.
   python3 xray.py video.mp4 --json       the same as JSON
   python3 xray.py --compare folder       every video in a folder side by side
   python3 xray.py --compare folder --views views.csv     the same with your real views (file,views)
+  python3 xray.py --compare folder --csv > comparison.csv
 """
 import argparse, csv, json, re, shutil, subprocess, sys
 from pathlib import Path
@@ -352,16 +353,29 @@ def compare(folder, views):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("video", nargs="?")
-    ap.add_argument("--json", action="store_true")
+    output = ap.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--csv", action="store_true", help="write the comparison table as CSV")
     ap.add_argument("--out", help="folder for the two pictures (default: next to the video)")
     ap.add_argument("--compare", metavar="FOLDER")
     ap.add_argument("--views", metavar="CSV")
     a = ap.parse_args()
+    if a.csv and not a.compare:
+        ap.error("--csv requires --compare FOLDER")
     need()
     if a.compare:
         rows = compare(a.compare, a.views)
         if a.json:
             print(json.dumps(rows, indent=1))
+            return
+        if a.csv:
+            sys.stdout.reconfigure(encoding="utf-8", newline="")
+            writer = csv.writer(sys.stdout)
+            writer.writerow(["file", "views", "seconds", "first_move", "cuts", "dead_seconds", "opening_vs_rest"])
+            for m in rows:
+                dead = sum(y - x for x, y in m["dead_spots"])
+                writer.writerow([m["file"], m["views"], m["seconds"], m["first_move"],
+                                 len(m["cuts"]), round(dead, 1), m["opening_vs_rest"]])
             return
         print("%-28s %9s %7s %6s %6s %6s %6s" % ("video", "views", "length", "move", "cuts", "dead", "first3"))
         for m in rows:

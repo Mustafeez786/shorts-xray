@@ -58,6 +58,15 @@ Then your AI looks at the two pictures and gives you **one change to make first*
 
 It also plans a Short from an idea, reads your numbers after posting, and with `--compare` puts all your videos next to your real views.
 
+To open that table in a spreadsheet, run this from the repository root.
+
+```sh
+uv run skills/shorts-xray/scripts/xray.py --compare folder --views views.csv --csv > comparison.csv
+```
+
+You can leave out `--views views.csv`. Missing values stay blank. Times are in seconds and
+`opening_vs_rest` is a ratio (1 means the first three seconds move as much as the rest).
+
 ## What it does not do
 
 - It does not predict views. Nobody can, and we do not print a score that pretends to.

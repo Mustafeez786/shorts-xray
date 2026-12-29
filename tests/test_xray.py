@@ -129,6 +129,26 @@ class Xray(unittest.TestCase):
         rows = json.loads(r.stdout)
         self.assertEqual([(m["file"], m["views"]) for m in rows], [("two.mp4", 4500), ("one.mp4", 120)])
 
+    def test_compare_csv(self):
+        box = self.dir / "csv"
+        box.mkdir()
+        name = "second, with a long filename.mp4"
+        video = self.make("still.mp4", STILL, 2, tone=False)
+        for n in ("first.mp4", name):
+            (box / n).write_bytes(video.read_bytes())
+        with open(box / "views.csv", "w", newline="") as fh:
+            csv.writer(fh).writerows([["file", "views"], [name, "4,500"]])
+        r = subprocess.run([sys.executable, str(XRAY), "--compare", str(box), "--csv",
+                            "--views", str(box / "views.csv")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rows = list(csv.DictReader(r.stdout.splitlines()))
+        self.assertEqual([(m["file"], m["views"]) for m in rows], [(name, "4500"), ("first.mp4", "")])
+        self.assertEqual(float(rows[0]["seconds"]), 2)
+        self.assertEqual(rows[0]["cuts"], "0")
+        self.assertEqual(rows[0]["first_move"], "")
+        self.assertGreater(float(rows[0]["dead_seconds"]), 1.5)
+        self.assertEqual(rows[0]["opening_vs_rest"], "")
+
     def test_bad_input_says_so(self):
         for bad in (self.dir / "missing.mp4", XRAY):
             r = subprocess.run([sys.executable, str(XRAY), str(bad)], capture_output=True, text=True)
